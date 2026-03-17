@@ -28,7 +28,12 @@ document.getElementById("loginForm").addEventListener("submit", function(e) {
         })
     })
     .then(res => res.json())
-    .then(data => alert(data.message))
+    .then(data => {
+        alert(data.message);
+        if (data.redirect) {
+            window.location.href = data.redirect;
+        }
+    })
     .catch(err => console.error(err));
 });
 </script>

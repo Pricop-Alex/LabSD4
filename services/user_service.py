@@ -1,4 +1,4 @@
-from flask import request
+from flask import redirect, request, session
 from flask_restful import Resource
 import sqlite3
 from .encryption_service import EncryptionService
@@ -28,10 +28,10 @@ class UserRegister(Resource):
             conn.commit()
         except sqlite3.IntegrityError:
             conn.close()
-            return {'message':'Integrity error'}, 400
+            return {'message':'Username already exists'}, 400
 
         conn.close()
-        return {'message':'User created with succes'}, 201
+        return {'message':'User created successfully'}, 201
     
 class UserLogin(Resource):
     def post(self):
@@ -68,4 +68,5 @@ class UserLogin(Resource):
         name_dec = encryptionService.decrypt(nonce, ciphertext, tag)
         print(f'Welcome {name_dec}!')
 
+        session['username'] = username
         return {'message':'Login successful'}, 200

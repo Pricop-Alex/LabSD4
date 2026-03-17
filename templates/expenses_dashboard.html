@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expenses Dashboard</title>
+    <link rel="stylesheet" href="/static/list.css">
+</head>
+<body>
+    <h1>Welcome to the Expenses Dashboard</h1>
+    <br>
+    <form id="addExpenses">
+        <input type="number" id="amount" placeholder="Amount" required>
+        <br>
+        <input type="text" id="category" placeholder="Category" required>
+        <br>
+        <input type="date" id="date" required>
+        <br>
+        <button type="submit">Add Expense</button>
+    </form>
+    <ul id="expensesList"></ul>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            loadExpenses();
+        });
+
+        document.getElementById("addExpenses").addEventListener("submit", function(e) {
+            e.preventDefault(); 
+
+            const expenseData = {
+                category: document.getElementById("category").value,
+                amount: parseFloat(document.getElementById("amount").value),
+                date: document.getElementById("date").value
+            };
+
+            fetch("/expenses", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify(expenseData)
+            })
+            .then(res => {
+                if (res.status === 401) {
+                    alert("Session expired. Please log in again.");
+                    window.location.href = "/login";
+                    return null;
+                }
+                return res.json();
+            })
+            .then(data => {
+                if (data) {
+                    alert(data.message);
+                    if (data.message === "Expense added successfully") {
+                        document.getElementById("addExpenses").reset(); 
+                        loadExpenses(); 
+                    }
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Error adding expense. Please try again.");
+            });
+        });
+
+        async function loadExpenses() {
+            try {
+                const response = await fetch("/expenses", {
+                    method: "GET",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "same-origin"
+                });
+
+                if (response.status === 401) {
+                    alert("Session expired. Please log in again.");
+                    window.location.href = "/login";
+                    return;
+                }
+
+                const data = await response.json();
+                const expensesList = document.getElementById("expensesList");
+
+                if (data.expenses && data.expenses.length > 0) {
+                    expensesList.innerHTML = ""; 
+                    data.expenses.forEach(element => {
+                        const li = document.createElement("li");
+                        li.textContent = `Amount: $${element.amount}, Category: ${element.category}, Date: ${element.date}`;
+                        expensesList.appendChild(li);
+                    });
+                } else {
+                    expensesList.innerHTML = "No expenses were found.";
+                }
+            } catch (error) {
+                console.error("Error loading expenses:", error);
+                alert("Error loading expenses. Please try again.");
+            }
+        }
+    </script>
+</body>
+</html>
